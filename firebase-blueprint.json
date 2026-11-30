@@ -1,0 +1,366 @@
+{
+  "entities": {
+    "Room": {
+      "title": "Room",
+      "description": "Online multiplayer game room containing settings, membership list, and sanitized public game state.",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$",
+          "description": "6-character uppercase alphanumeric room code."
+        },
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the room creator and authoritative host."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "playing", "finished"],
+          "description": "Current lifecycle status of the room."
+        },
+        "preset": {
+          "type": "string",
+          "enum": ["6p", "9p", "12p", "15p", "18p"],
+          "description": "Selected pasture player count preset."
+        },
+        "startingGrass": {
+          "type": "integer",
+          "description": "Initial number of golden grass blades (4 to 6)."
+        },
+        "slaughterEdge": {
+          "type": "boolean",
+          "description": "Whether advanced slaughter-edge win condition is enabled."
+        },
+        "maxPlayers": {
+          "type": "integer",
+          "description": "Maximum number of seats in the room (6 to 18)."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded array (max 18) of joined member UIDs."
+        },
+        "seatUidMap": {
+          "type": "object",
+          "description": "Mapping from seat number string to player UID."
+        },
+        "publicState": {
+          "type": "object",
+          "description": "Sanitized public GameState visible to room participants."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last room update."
+        }
+      },
+      "required": [
+        "roomCode",
+        "hostUid",
+        "status",
+        "preset",
+        "startingGrass",
+        "slaughterEdge",
+        "maxPlayers",
+        "memberUids",
+        "seatUidMap",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomMember": {
+      "title": "RoomMember",
+      "description": "Participant record inside a multiplayer room.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "isHost": {
+          "type": "boolean"
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "seatId": {
+          "type": "integer"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "roomId",
+        "displayName",
+        "isHost",
+        "ready",
+        "seatId",
+        "joinedAt",
+        "updatedAt"
+      ]
+    },
+    "GameAction": {
+      "title": "GameAction",
+      "description": "Player action event sent to the authoritative room host.",
+      "type": "object",
+      "properties": {
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$"
+        },
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seatId": {
+          "type": "integer"
+        },
+        "day": {
+          "type": "integer"
+        },
+        "phase": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "actionType": {
+          "type": "string",
+          "enum": [
+            "ROLE_REVEAL_READY",
+            "WOLF_AWAKEN_ACK",
+            "NIGHT_HYPNOTIST",
+            "NIGHT_MOWER",
+            "NIGHT_GUARDIAN",
+            "NIGHT_GREEDY",
+            "NIGHT_STINKY",
+            "NIGHT_HERBALIST",
+            "NIGHT_DOG_SNIFF",
+            "NIGHT_DOG_DONE",
+            "NIGHT_OWL",
+            "NIGHT_SCARECROW",
+            "NIGHT_BELL",
+            "NIGHT_TWIN_SACRIFICE",
+            "DAWN_READY",
+            "DAY_SPEECH",
+            "DAY_SKILL",
+            "DAY_VOTE",
+            "SCAPEGOAT_DECISION",
+            "RUMINATING_SPIT",
+            "TRIGGER_ACTION"
+          ]
+        },
+        "payload": {
+          "type": "object"
+        },
+        "processed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "actionId",
+        "roomId",
+        "hostUid",
+        "senderUid",
+        "seatId",
+        "day",
+        "phase",
+        "actionType",
+        "payload",
+        "processed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlayerSecret": {
+      "title": "PlayerSecret",
+      "description": "Private role and nocturnal intelligence visible only to the owning player and the host.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$"
+        },
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seatId": {
+          "type": "integer"
+        },
+        "trueRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "effectiveRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "fellowGreedyIds": {
+          "type": "array"
+        },
+        "fellowTwinIds": {
+          "type": "array"
+        },
+        "dogInspections": {
+          "type": "array"
+        },
+        "dogLastSniff": {
+          "type": "object"
+        },
+        "herbalistVictimId": {
+          "type": "integer"
+        },
+        "herbalistHealAvailable": {
+          "type": "boolean"
+        },
+        "herbalistPoisonAvailable": {
+          "type": "boolean"
+        },
+        "mowerKnownId": {
+          "type": "integer"
+        },
+        "wolfAwakenNotice": {
+          "type": "boolean"
+        },
+        "ruminatingCudPending": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "roomId",
+        "hostUid",
+        "seatId",
+        "trueRole",
+        "effectiveRole",
+        "fellowGreedyIds",
+        "fellowTwinIds",
+        "dogInspections",
+        "herbalistHealAvailable",
+        "herbalistPoisonAvailable",
+        "wolfAwakenNotice",
+        "ruminatingCudPending",
+        "updatedAt"
+      ]
+    },
+    "HostGameState": {
+      "title": "HostGameState",
+      "description": "Full authoritative GameState persisted exclusively for the room host.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$"
+        },
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gameState": {
+          "type": "object"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["roomId", "hostUid", "gameState", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/Room" },
+      "description": "Multiplayer room metadata, bounded membership list, and sanitized public game state."
+    },
+    "/rooms/{roomId}/members/{uid}": {
+      "schema": { "$ref": "#/entities/RoomMember" },
+      "description": "Joined players inside a room, synchronized atomically with room membership."
+    },
+    "/rooms/{roomId}/actions/{actionId}": {
+      "schema": { "$ref": "#/entities/GameAction" },
+      "description": "Action events submitted by players and processed by the room host."
+    },
+    "/rooms/{roomId}/playerSecrets/{uid}": {
+      "schema": { "$ref": "#/entities/PlayerSecret" },
+      "description": "Private role and night-intelligence document readable only by the owning player and host."
+    },
+    "/rooms/{roomId}/hostState/{docId}": {
+      "schema": { "$ref": "#/entities/HostGameState" },
+      "description": "Authoritative full GameState accessible only by the room host."
+    }
+  }
+}

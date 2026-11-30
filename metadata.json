@@ -1,0 +1,6 @@
+{
+  "name": "黃金嫩草保衛戰",
+  "description": "牧場狼人殺推理桌遊：守護黃金嫩草、識破偽裝的貪吃羊，支援單人智能對戰與同機多人傳遞模式。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

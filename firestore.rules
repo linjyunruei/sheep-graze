@@ -1,0 +1,539 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(roomId) {
+      return roomId is string && roomId.size() == 6 && roomId.matches('^[A-Z0-9]{6}$');
+    }
+
+    function roomDoc(roomId) {
+      return get(/databases/$(database)/documents/rooms/$(roomId));
+    }
+
+    function roomDocAfter(roomId) {
+      return getAfter(/databases/$(database)/documents/rooms/$(roomId));
+    }
+
+    function isRoomHost(roomId) {
+      return exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+        roomDoc(roomId).data.hostUid == request.auth.uid;
+    }
+
+    function isRoomMember(roomId) {
+      return exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+        request.auth.uid in roomDoc(roomId).data.memberUids;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidRoom(data, roomId) {
+      return data.keys().hasAll([
+          'roomCode',
+          'hostUid',
+          'status',
+          'preset',
+          'startingGrass',
+          'slaughterEdge',
+          'maxPlayers',
+          'memberUids',
+          'seatUidMap',
+          'publicState',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'roomCode',
+          'hostUid',
+          'status',
+          'preset',
+          'startingGrass',
+          'slaughterEdge',
+          'maxPlayers',
+          'memberUids',
+          'seatUidMap',
+          'publicState',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidRoomCode(data.roomCode) &&
+        data.roomCode == roomId &&
+        isValidId(data.hostUid) &&
+        data.status is string && data.status.size() <= 16 && data.status in ['waiting', 'playing', 'finished'] &&
+        data.preset is string && data.preset.size() <= 8 && data.preset in ['6p', '9p', '12p', '15p', '18p'] &&
+        data.startingGrass is int && data.startingGrass >= 4 && data.startingGrass <= 6 &&
+        data.slaughterEdge is bool &&
+        data.maxPlayers is int && data.maxPlayers >= 6 && data.maxPlayers <= 18 &&
+        data.memberUids is list &&
+        data.memberUids.size() >= 1 &&
+        data.memberUids.size() <= data.maxPlayers &&
+        data.memberUids[0] is string &&
+        data.memberUids[0].size() <= 128 &&
+        data.seatUidMap is map &&
+        data.seatUidMap.size() <= 18 &&
+        data.publicState is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data, roomId, uid) {
+      return data.keys().hasAll([
+          'uid',
+          'roomId',
+          'displayName',
+          'isHost',
+          'ready',
+          'seatId',
+          'joinedAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'roomId',
+          'displayName',
+          'isHost',
+          'ready',
+          'seatId',
+          'joinedAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == uid &&
+        isValidRoomCode(data.roomId) &&
+        data.roomId == roomId &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 20 &&
+        data.isHost is bool &&
+        data.ready is bool &&
+        data.seatId is int &&
+        data.seatId >= 0 &&
+        data.seatId <= 18 &&
+        data.joinedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAction(data, roomId, actionId) {
+      return data.keys().hasAll([
+          'actionId',
+          'roomId',
+          'hostUid',
+          'senderUid',
+          'seatId',
+          'day',
+          'phase',
+          'actionType',
+          'payload',
+          'processed',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'actionId',
+          'roomId',
+          'hostUid',
+          'senderUid',
+          'seatId',
+          'day',
+          'phase',
+          'actionType',
+          'payload',
+          'processed',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.actionId) &&
+        data.actionId == actionId &&
+        isValidRoomCode(data.roomId) &&
+        data.roomId == roomId &&
+        isValidId(data.hostUid) &&
+        isValidId(data.senderUid) &&
+        data.seatId is int && data.seatId >= 1 && data.seatId <= 18 &&
+        data.day is int && data.day >= 1 && data.day <= 100 &&
+        data.phase is string && data.phase.size() >= 1 && data.phase.size() <= 40 &&
+        data.actionType is string &&
+        data.actionType.size() >= 1 &&
+        data.actionType.size() <= 40 &&
+        data.actionType in [
+          'ROLE_REVEAL_READY',
+          'WOLF_AWAKEN_ACK',
+          'NIGHT_HYPNOTIST',
+          'NIGHT_MOWER',
+          'NIGHT_GUARDIAN',
+          'NIGHT_GREEDY',
+          'NIGHT_STINKY',
+          'NIGHT_HERBALIST',
+          'NIGHT_DOG_SNIFF',
+          'NIGHT_DOG_DONE',
+          'NIGHT_OWL',
+          'NIGHT_SCARECROW',
+          'NIGHT_BELL',
+          'NIGHT_TWIN_SACRIFICE',
+          'DAWN_READY',
+          'DAY_SPEECH',
+          'DAY_SKILL',
+          'DAY_VOTE',
+          'SCAPEGOAT_DECISION',
+          'RUMINATING_SPIT',
+          'TRIGGER_ACTION'
+        ] &&
+        data.payload is map &&
+        data.payload.size() <= 10 &&
+        data.processed is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerSecret(data, roomId, uid) {
+      return data.keys().hasAll([
+          'uid',
+          'roomId',
+          'hostUid',
+          'seatId',
+          'trueRole',
+          'effectiveRole',
+          'fellowGreedyIds',
+          'fellowTwinIds',
+          'dogInspections',
+          'herbalistHealAvailable',
+          'herbalistPoisonAvailable',
+          'wolfAwakenNotice',
+          'ruminatingCudPending',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'roomId',
+          'hostUid',
+          'seatId',
+          'trueRole',
+          'effectiveRole',
+          'fellowGreedyIds',
+          'fellowTwinIds',
+          'dogInspections',
+          'dogLastSniff',
+          'herbalistVictimId',
+          'herbalistHealAvailable',
+          'herbalistPoisonAvailable',
+          'mowerKnownId',
+          'wolfAwakenNotice',
+          'ruminatingCudPending',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == uid &&
+        isValidRoomCode(data.roomId) &&
+        data.roomId == roomId &&
+        isValidId(data.hostUid) &&
+        data.seatId is int && data.seatId >= 1 && data.seatId <= 18 &&
+        data.trueRole is string && data.trueRole.size() >= 1 && data.trueRole.size() <= 40 &&
+        data.effectiveRole is string && data.effectiveRole.size() >= 1 && data.effectiveRole.size() <= 40 &&
+        data.fellowGreedyIds is list && data.fellowGreedyIds.size() <= 10 &&
+        (data.fellowGreedyIds.size() == 0 || data.fellowGreedyIds[0] is int) &&
+        data.fellowTwinIds is list && data.fellowTwinIds.size() <= 4 &&
+        (data.fellowTwinIds.size() == 0 || data.fellowTwinIds[0] is int) &&
+        data.dogInspections is list && data.dogInspections.size() <= 50 &&
+        (data.dogInspections.size() == 0 || data.dogInspections[0] is map) &&
+        (!('dogLastSniff' in data) || data.dogLastSniff == null || data.dogLastSniff is map) &&
+        (!('herbalistVictimId' in data) || data.herbalistVictimId == null || data.herbalistVictimId is int) &&
+        data.herbalistHealAvailable is bool &&
+        data.herbalistPoisonAvailable is bool &&
+        (!('mowerKnownId' in data) || data.mowerKnownId == null || data.mowerKnownId is int) &&
+        data.wolfAwakenNotice is bool &&
+        data.ruminatingCudPending is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHostState(data, roomId) {
+      return data.keys().hasAll(['roomId', 'hostUid', 'gameState', 'updatedAt']) &&
+        data.keys().hasOnly(['roomId', 'hostUid', 'gameState', 'updatedAt']) &&
+        isValidRoomCode(data.roomId) &&
+        data.roomId == roomId &&
+        isValidId(data.hostUid) &&
+        data.gameState is map &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /rooms/{roomId} ---
+    match /rooms/{roomId} {
+      allow get: if isVerifiedUser() && isValidRoomCode(roomId);
+      allow list: if isVerifiedUser() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isVerifiedUser() &&
+        isValidRoomCode(roomId) &&
+        isValidRoom(incoming(), roomId) &&
+        incoming().hostUid == request.auth.uid &&
+        incoming().status == 'waiting' &&
+        incoming().memberUids.size() == 1 &&
+        incoming().memberUids[0] == request.auth.uid &&
+        incoming().seatUidMap.size() == 0 &&
+        incoming().publicState.size() == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+
+      allow update: if isVerifiedUser() &&
+        isValidRoomCode(roomId) &&
+        existing().status != 'finished' &&
+        isValidRoom(incoming(), roomId) &&
+        incoming().hostUid == existing().hostUid &&
+        incoming().roomCode == existing().roomCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action: Player Joins Waiting Room (atomic with member doc creation)
+          (
+            existing().status == 'waiting' &&
+            !(request.auth.uid in existing().memberUids) &&
+            existing().memberUids.size() < existing().maxPlayers &&
+            incoming().memberUids == existing().memberUids.concat([request.auth.uid]) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']) &&
+            existsAfter(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
+          ) ||
+          // Action: Player Leaves Waiting Room (atomic with member doc deletion)
+          (
+            existing().status == 'waiting' &&
+            request.auth.uid != existing().hostUid &&
+            (request.auth.uid in existing().memberUids) &&
+            !(request.auth.uid in incoming().memberUids) &&
+            incoming().memberUids.size() == existing().memberUids.size() - 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']) &&
+            !existsAfter(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
+          ) ||
+          // Action: Host Updates Room Config, Starts Game, Syncs Public State, or Finishes Game
+          (
+            existing().hostUid == request.auth.uid &&
+            (
+              (existing().status == 'waiting' && incoming().status in ['waiting', 'playing']) ||
+              (existing().status == 'playing' && incoming().status in ['playing', 'finished'])
+            ) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'preset',
+              'startingGrass',
+              'slaughterEdge',
+              'maxPlayers',
+              'seatUidMap',
+              'publicState',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidRoomCode(roomId) &&
+        existing().hostUid == request.auth.uid &&
+        existing().status == 'waiting';
+
+      // --- Subcollection: /rooms/{roomId}/members/{uid} ---
+      match /members/{uid} {
+        allow get: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          isValidId(uid) &&
+          isRoomMember(roomId);
+
+        allow list: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          resource.data.uid == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          isValidId(uid) &&
+          uid == request.auth.uid &&
+          isValidMember(incoming(), roomId, uid) &&
+          incoming().joinedAt == request.time &&
+          incoming().updatedAt == request.time &&
+          incoming().seatId == 0 &&
+          (
+            (
+              incoming().isHost == true &&
+              roomDocAfter(roomId).data.hostUid == request.auth.uid
+            ) ||
+            (
+              incoming().isHost == false &&
+              request.auth.uid in roomDocAfter(roomId).data.memberUids
+            )
+          );
+
+        allow update: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          isValidId(uid) &&
+          isValidMember(incoming(), roomId, uid) &&
+          incoming().uid == existing().uid &&
+          incoming().roomId == existing().roomId &&
+          incoming().isHost == existing().isHost &&
+          incoming().joinedAt == existing().joinedAt &&
+          incoming().updatedAt == request.time &&
+          isRoomMember(roomId) &&
+          roomDoc(roomId).data.status != 'finished' &&
+          (
+            // Action: Self updates displayName or ready state while waiting
+            (
+              uid == request.auth.uid &&
+              roomDoc(roomId).data.status == 'waiting' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'ready', 'updatedAt'])
+            ) ||
+            // Action: Host assigns seatId when starting game
+            (
+              isRoomHost(roomId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['seatId', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          isValidId(uid) &&
+          uid == request.auth.uid &&
+          roomDoc(roomId).data.status == 'waiting' &&
+          !(request.auth.uid in roomDocAfter(roomId).data.memberUids);
+      }
+
+      // --- Subcollection: /rooms/{roomId}/actions/{actionId} ---
+      match /actions/{actionId} {
+        allow get: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          isValidId(actionId) &&
+          (existing().senderUid == request.auth.uid || isRoomHost(roomId));
+
+        allow list: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          (resource.data.hostUid == request.auth.uid || resource.data.senderUid == request.auth.uid);
+
+        allow create: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          isValidId(actionId) &&
+          isValidAction(incoming(), roomId, actionId) &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().processed == false &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isRoomMember(roomId) &&
+          roomDoc(roomId).data.status == 'playing' &&
+          incoming().hostUid == roomDoc(roomId).data.hostUid;
+
+        allow update: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          isValidId(actionId) &&
+          isValidAction(incoming(), roomId, actionId) &&
+          incoming().actionId == existing().actionId &&
+          incoming().roomId == existing().roomId &&
+          incoming().hostUid == existing().hostUid &&
+          incoming().senderUid == existing().senderUid &&
+          incoming().seatId == existing().seatId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isRoomHost(roomId) &&
+          roomDoc(roomId).data.status != 'finished' &&
+          incoming().processed == true &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['processed', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      // --- Subcollection: /rooms/{roomId}/playerSecrets/{uid} ---
+      match /playerSecrets/{uid} {
+        allow get: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          isValidId(uid) &&
+          (uid == request.auth.uid || isRoomHost(roomId));
+
+        allow list: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          (resource.data.uid == request.auth.uid || resource.data.hostUid == request.auth.uid);
+
+        allow create: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          isValidId(uid) &&
+          isValidPlayerSecret(incoming(), roomId, uid) &&
+          isRoomHost(roomId) &&
+          incoming().hostUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          roomDocAfter(roomId).data.status == 'playing';
+
+        allow update: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          isValidId(uid) &&
+          isValidPlayerSecret(incoming(), roomId, uid) &&
+          incoming().uid == existing().uid &&
+          incoming().roomId == existing().roomId &&
+          incoming().hostUid == existing().hostUid &&
+          incoming().seatId == existing().seatId &&
+          isRoomHost(roomId) &&
+          incoming().updatedAt == request.time &&
+          roomDoc(roomId).data.status != 'finished' &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'trueRole',
+            'effectiveRole',
+            'fellowGreedyIds',
+            'fellowTwinIds',
+            'dogInspections',
+            'dogLastSniff',
+            'herbalistVictimId',
+            'herbalistHealAvailable',
+            'herbalistPoisonAvailable',
+            'mowerKnownId',
+            'wolfAwakenNotice',
+            'ruminatingCudPending',
+            'updatedAt'
+          ]);
+
+        allow delete: if false;
+      }
+
+      // --- Subcollection: /rooms/{roomId}/hostState/{docId} ---
+      match /hostState/{docId} {
+        allow get: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          docId == 'main' &&
+          isRoomHost(roomId);
+
+        allow list: if false;
+
+        allow create: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          docId == 'main' &&
+          isValidHostState(incoming(), roomId) &&
+          isRoomHost(roomId) &&
+          incoming().hostUid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          roomDocAfter(roomId).data.status == 'playing';
+
+        allow update: if isVerifiedUser() &&
+          isValidRoomCode(roomId) &&
+          docId == 'main' &&
+          isValidHostState(incoming(), roomId) &&
+          incoming().roomId == existing().roomId &&
+          incoming().hostUid == existing().hostUid &&
+          isRoomHost(roomId) &&
+          incoming().updatedAt == request.time &&
+          roomDoc(roomId).data.status != 'finished' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['gameState', 'updatedAt']);
+
+        allow delete: if false;
+      }
+    }
+  }
+}
