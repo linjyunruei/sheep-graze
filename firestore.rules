@@ -49,6 +49,12 @@ service cloud.firestore {
         request.auth.uid in roomDoc(roomId).data.memberUids;
     }
 
+    // 判斷房間是否已不存在（剛被清理刪除）或建立超過 24 小時
+    function isRoomCleanedOrExpired(roomId) {
+      return !exists(/databases/$(database)/documents/rooms/$(roomId)) ||
+        request.time > roomDoc(roomId).data.createdAt + duration.value(24, 'h');
+    }
+
     // --- Validation Blueprints ---
     function isValidRoom(data, roomId) {
       return data.keys().hasAll([
@@ -280,7 +286,10 @@ service cloud.firestore {
     // --- Collection: /rooms/{roomId} ---
     match /rooms/{roomId} {
       allow get: if isVerifiedUser() && isValidRoomCode(roomId);
-      allow list: if isVerifiedUser() && request.auth.uid in resource.data.memberUids;
+      allow list: if isVerifiedUser() && (
+        request.auth.uid in resource.data.memberUids ||
+        request.time > resource.data.createdAt + duration.value(24, 'h')
+      );
 
       allow create: if isVerifiedUser() &&
         isValidRoomCode(roomId) &&
@@ -293,247 +302,3 @@ service cloud.firestore {
         incoming().publicState.size() == 0 &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
-        existsAfter(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
-
-      allow update: if isVerifiedUser() &&
-        isValidRoomCode(roomId) &&
-        existing().status != 'finished' &&
-        isValidRoom(incoming(), roomId) &&
-        incoming().hostUid == existing().hostUid &&
-        incoming().roomCode == existing().roomCode &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
-        (
-          // Action: Player Joins Waiting Room (atomic with member doc creation)
-          (
-            existing().status == 'waiting' &&
-            !(request.auth.uid in existing().memberUids) &&
-            existing().memberUids.size() < existing().maxPlayers &&
-            incoming().memberUids == existing().memberUids.concat([request.auth.uid]) &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']) &&
-            existsAfter(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
-          ) ||
-          // Action: Player Leaves Waiting Room (atomic with member doc deletion)
-          (
-            existing().status == 'waiting' &&
-            request.auth.uid != existing().hostUid &&
-            (request.auth.uid in existing().memberUids) &&
-            !(request.auth.uid in incoming().memberUids) &&
-            incoming().memberUids.size() == existing().memberUids.size() - 1 &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']) &&
-            !existsAfter(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
-          ) ||
-          // Action: Host Updates Room Config, Starts Game, Syncs Public State, or Finishes Game
-          (
-            existing().hostUid == request.auth.uid &&
-            (
-              (existing().status == 'waiting' && incoming().status in ['waiting', 'playing']) ||
-              (existing().status == 'playing' && incoming().status in ['playing', 'finished'])
-            ) &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'status',
-              'preset',
-              'startingGrass',
-              'slaughterEdge',
-              'maxPlayers',
-              'seatUidMap',
-              'publicState',
-              'updatedAt'
-            ])
-          )
-        );
-
-      allow delete: if isVerifiedUser() &&
-        isValidRoomCode(roomId) &&
-        existing().hostUid == request.auth.uid &&
-        existing().status == 'waiting';
-
-      // --- Subcollection: /rooms/{roomId}/members/{uid} ---
-      match /members/{uid} {
-        allow get: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          isValidId(uid) &&
-          isRoomMember(roomId);
-
-        allow list: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          resource.data.uid == request.auth.uid;
-
-        allow create: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          isValidId(uid) &&
-          uid == request.auth.uid &&
-          isValidMember(incoming(), roomId, uid) &&
-          incoming().joinedAt == request.time &&
-          incoming().updatedAt == request.time &&
-          incoming().seatId == 0 &&
-          (
-            (
-              incoming().isHost == true &&
-              roomDocAfter(roomId).data.hostUid == request.auth.uid
-            ) ||
-            (
-              incoming().isHost == false &&
-              request.auth.uid in roomDocAfter(roomId).data.memberUids
-            )
-          );
-
-        allow update: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          isValidId(uid) &&
-          isValidMember(incoming(), roomId, uid) &&
-          incoming().uid == existing().uid &&
-          incoming().roomId == existing().roomId &&
-          incoming().isHost == existing().isHost &&
-          incoming().joinedAt == existing().joinedAt &&
-          incoming().updatedAt == request.time &&
-          isRoomMember(roomId) &&
-          roomDoc(roomId).data.status != 'finished' &&
-          (
-            // Action: Self updates displayName or ready state while waiting
-            (
-              uid == request.auth.uid &&
-              roomDoc(roomId).data.status == 'waiting' &&
-              incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'ready', 'updatedAt'])
-            ) ||
-            // Action: Host assigns seatId when starting game
-            (
-              isRoomHost(roomId) &&
-              incoming().diff(existing()).affectedKeys().hasOnly(['seatId', 'updatedAt'])
-            )
-          );
-
-        allow delete: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          isValidId(uid) &&
-          uid == request.auth.uid &&
-          roomDoc(roomId).data.status == 'waiting' &&
-          !(request.auth.uid in roomDocAfter(roomId).data.memberUids);
-      }
-
-      // --- Subcollection: /rooms/{roomId}/actions/{actionId} ---
-      match /actions/{actionId} {
-        allow get: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          isValidId(actionId) &&
-          (existing().senderUid == request.auth.uid || isRoomHost(roomId));
-
-        allow list: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          (resource.data.hostUid == request.auth.uid || resource.data.senderUid == request.auth.uid);
-
-        allow create: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          isValidId(actionId) &&
-          isValidAction(incoming(), roomId, actionId) &&
-          incoming().senderUid == request.auth.uid &&
-          incoming().processed == false &&
-          incoming().createdAt == request.time &&
-          incoming().updatedAt == request.time &&
-          isRoomMember(roomId) &&
-          roomDoc(roomId).data.status == 'playing' &&
-          incoming().hostUid == roomDoc(roomId).data.hostUid;
-
-        allow update: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          isValidId(actionId) &&
-          isValidAction(incoming(), roomId, actionId) &&
-          incoming().actionId == existing().actionId &&
-          incoming().roomId == existing().roomId &&
-          incoming().hostUid == existing().hostUid &&
-          incoming().senderUid == existing().senderUid &&
-          incoming().seatId == existing().seatId &&
-          incoming().createdAt == existing().createdAt &&
-          incoming().updatedAt == request.time &&
-          isRoomHost(roomId) &&
-          roomDoc(roomId).data.status != 'finished' &&
-          incoming().processed == true &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['processed', 'updatedAt']);
-
-        allow delete: if false;
-      }
-
-      // --- Subcollection: /rooms/{roomId}/playerSecrets/{uid} ---
-      match /playerSecrets/{uid} {
-        allow get: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          isValidId(uid) &&
-          (uid == request.auth.uid || isRoomHost(roomId));
-
-        allow list: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          (resource.data.uid == request.auth.uid || resource.data.hostUid == request.auth.uid);
-
-        allow create: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          isValidId(uid) &&
-          isValidPlayerSecret(incoming(), roomId, uid) &&
-          isRoomHost(roomId) &&
-          incoming().hostUid == request.auth.uid &&
-          incoming().updatedAt == request.time &&
-          roomDocAfter(roomId).data.status == 'playing';
-
-        allow update: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          isValidId(uid) &&
-          isValidPlayerSecret(incoming(), roomId, uid) &&
-          incoming().uid == existing().uid &&
-          incoming().roomId == existing().roomId &&
-          incoming().hostUid == existing().hostUid &&
-          incoming().seatId == existing().seatId &&
-          isRoomHost(roomId) &&
-          incoming().updatedAt == request.time &&
-          roomDoc(roomId).data.status != 'finished' &&
-          incoming().diff(existing()).affectedKeys().hasOnly([
-            'trueRole',
-            'effectiveRole',
-            'fellowGreedyIds',
-            'fellowTwinIds',
-            'dogInspections',
-            'dogLastSniff',
-            'herbalistVictimId',
-            'herbalistHealAvailable',
-            'herbalistPoisonAvailable',
-            'mowerKnownId',
-            'wolfAwakenNotice',
-            'ruminatingCudPending',
-            'updatedAt'
-          ]);
-
-        allow delete: if false;
-      }
-
-      // --- Subcollection: /rooms/{roomId}/hostState/{docId} ---
-      match /hostState/{docId} {
-        allow get: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          docId == 'main' &&
-          isRoomHost(roomId);
-
-        allow list: if false;
-
-        allow create: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          docId == 'main' &&
-          isValidHostState(incoming(), roomId) &&
-          isRoomHost(roomId) &&
-          incoming().hostUid == request.auth.uid &&
-          incoming().updatedAt == request.time &&
-          roomDocAfter(roomId).data.status == 'playing';
-
-        allow update: if isVerifiedUser() &&
-          isValidRoomCode(roomId) &&
-          docId == 'main' &&
-          isValidHostState(incoming(), roomId) &&
-          incoming().roomId == existing().roomId &&
-          incoming().hostUid == existing().hostUid &&
-          isRoomHost(roomId) &&
-          incoming().updatedAt == request.time &&
-          roomDoc(roomId).data.status != 'finished' &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['gameState', 'updatedAt']);
-
-        allow delete: if false;
-      }
-    }
-  }
-}
