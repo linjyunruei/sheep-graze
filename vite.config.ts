@@ -6,20 +6,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    base: '/sheep-graze/',
     plugins: [
       react(),
       tailwindcss(),
-      // 自動將編譯後程式碼裡的 "/src/assets/" 替換為 "/sheep-graze/src/assets/"
-      {
-        name: 'fix-github-pages-asset-paths',
-        apply: 'build',
-        transform(code) {
-          if (code.includes('/src/assets/')) {
-            return code.replaceAll('/src/assets/', '/sheep-graze/src/assets/');
-          }
-        },
-      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

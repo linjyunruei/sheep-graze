@@ -66,14 +66,14 @@ export const PlayerSeatCard: React.FC<PlayerSeatCardProps> = ({
           <RoleArtwork roleId={player.role} size="sm" />
         ) : (
           <div
-            className={`w-12 h-12 rounded-lg flex items-center justify-center font-mono-tabular text-base font-bold shrink-0 ${
+            className={`w-14 h-14 rounded-xl flex items-center justify-center font-mono-tabular text-base font-bold shrink-0 ring-1 ring-inset ${
               !player.isAlive
                 ? isNight
-                  ? 'bg-slate-800 text-slate-500'
-                  : 'bg-slate-200 text-slate-500'
+                  ? 'bg-slate-800 text-slate-500 ring-slate-700'
+                  : 'bg-slate-200 text-slate-500 ring-slate-300'
                 : isNight
-                  ? 'bg-slate-800 text-amber-200'
-                  : 'bg-emerald-900/10 text-emerald-900'
+                  ? 'bg-slate-800 text-amber-200 ring-slate-700'
+                  : 'bg-emerald-900/10 text-emerald-900 ring-emerald-900/15'
             }`}
           >
             {player.id}

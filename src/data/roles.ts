@@ -18,6 +18,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '貪吃羊首領。被趕出牧場時可趁亂拉一名玩家一起掉進泥巴坑出局。',
     nightActionDesc: '與貪吃羊同夥共謀偷草與陷害目標；非辣椒草出局時可拉人墊背。',
     specialRuleNote: '若吃到草藥師的「超級辣椒草」出局，則無法發動泥巴坑技能。',
+    imagePath: '/src/assets/images/role_glutton_sheep_1796277524855.jpg',
   },
   clean_mouth_sheep: {
     id: 'clean_mouth_sheep',
@@ -27,6 +28,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '非常愛乾淨的貪吃羊，牧羊犬聞牠時會聞不到草味（顯示為好羊）。',
     nightActionDesc: '平時不與同夥一起睜眼；唯有其他偷吃同夥全數出局時，才會單獨接手偷吃任務。',
     specialRuleNote: '牧羊犬嗅聞擦嘴羊時，查驗結果會誤判為「清白好羊」。',
+    imagePath: '/src/assets/images/role_clean_mouth_sheep_1796277867362.jpg',
   },
   stinky_sheep: {
     id: 'stinky_sheep',
@@ -36,6 +38,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '每晚偷吃完嫩草後可偷偷在一名玩家身邊放臭屁；白天被公投出局時該玩家會被臭暈一起出局。',
     nightActionDesc: '與貪吃羊同夥共謀偷草後，額外選擇一名玩家施放臭屁標記。',
     specialRuleNote: '不可連續兩晚對同一人放屁；僅在臭屁羊白天被投票趕出牧場時觸發臭暈連坐。',
+    imagePath: '/src/assets/images/role_stinky_sheep_1796277524934.jpg',
   },
   loud_sheep: {
     id: 'loud_sheep',
@@ -45,6 +48,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '白天討論時隨時可跳出來「大聲咩叫」，直接打斷發言立刻入夜並嚇跑任一玩家。',
     nightActionDesc: '夜晚與貪吃羊同夥一起偷草與陷害目標；白天擁有主動打斷討論的嚇跑技。',
     specialRuleNote: '發動大聲咩叫後自身也會立刻出局，並跳過當天投票直接進入黑夜。',
+    imagePath: '/src/assets/images/role_loud_sheep_1796277978266.jpg',
   },
   ruminating_sheep: {
     id: 'ruminating_sheep',
@@ -54,6 +58,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '晚上偷吃完嫩草後可選擇「不立刻陷害人」，把草渣含在嘴裡；隔天白天投票結束後將草渣吐在任一名存活玩家身上，讓對方直接替自己頂罪出局。',
     nightActionDesc: '在貪吃羊階段可選擇將草渣含在嘴裡延遲陷害（每局遊戲限用一次）。',
     specialRuleNote: '每局僅能發動一次延遲吐草渣頂罪技能。',
+    imagePath: '/src/assets/images/role_ruminating_sheep_1796277867683.jpg',
   },
   hypnotic_sheep: {
     id: 'hypnotic_sheep',
@@ -63,6 +68,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '數羊專家，每晚可對一名牧場能手唱搖籃曲使其「睡過頭」，該玩家當晚技能完全失效，且主持人不會提醒他被催眠。',
     nightActionDesc: '於夜晚最先行動，選擇一名玩家催眠使其當晚技能失效。',
     specialRuleNote: '被催眠的玩家仍會正常進行操作介面，但實際結算時技能不生效。',
+    imagePath: '/src/assets/images/role_hypnotic_sheep_1796277869382.jpg',
   },
   wolf_in_sheep_clothing: {
     id: 'wolf_in_sheep_clothing',
@@ -72,6 +78,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '終極潛伏者！開局時自己也以為是「普通小羊」，直到場上第一隻貪吃羊被趕出牧場的當晚才會正式覺醒加入偷吃集團。',
     nightActionDesc: '覺醒前在夜晚睡覺且牧羊犬聞不出異常；覺醒後將與貪吃羊陣營一同行動。',
     specialRuleNote: '未覺醒前所有發牌與個人身分介面皆顯示為「普通小羊」。',
+    imagePath: '/src/assets/images/role_wolf_wolf_sheep_1796277525018.jpg',
   },
   shepherd_dog: {
     id: 'shepherd_dog',
@@ -111,6 +118,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '脾氣暴躁的硬漢，被投票或被陷害出局時可發動「鐵頭功」頂飛一人。',
     nightActionDesc: '夜晚安靜休息；出局時發動反擊。',
     specialRuleNote: '若吃到草藥師的「超級辣椒草」出局，則無法發動鐵頭功。',
+    imagePath: '/src/assets/images/role_ram_1796277978124.jpg',
   },
   dazed_sheep: {
     id: 'dazed_sheep',
@@ -120,6 +128,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '白天被投票出局時可翻牌自證「沒有牙齒吃草」免於出局，但失去投票權。',
     nightActionDesc: '夜晚安心吃空氣；白天被公投時自動觸發翻牌保命。',
     specialRuleNote: '翻牌後仍可發言且計入存活牧場能手，但不再擁有投票權；夜晚仍會出局。',
+    imagePath: '/src/assets/images/role_dazed_sheep_1796277978596.jpg',
   },
   shearer: {
     id: 'shearer',
@@ -129,6 +138,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '白天發言階段隨時可亮出「大剪刀」剪毛檢查一人：剪中貪吃羊對方直接出局並入夜，剪錯則自己離開牧場。',
     nightActionDesc: '夜晚安穩休息；白天於發言階段主動揮動大剪刀決斷真偽。',
     specialRuleNote: '剪中貪吃羊會立刻終止當天討論與投票並直接入夜；剪錯好羊則自身離場。',
+    imagePath: '/src/assets/images/role_shearer_1796277979718.jpg',
   },
   owl: {
     id: 'owl',
@@ -138,6 +148,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '站在穀倉屋頂的夜行鳥類，每晚可對一名玩家「咕咕叫」，使其隔天白天投票自帶 1 票。',
     nightActionDesc: '選擇一名玩家咕咕叫（詛咒），隔天牧場大會該玩家將先背負 1 票。',
     specialRuleNote: '不可連續兩晚對同一名玩家咕咕叫。',
+    imagePath: '/src/assets/images/role_owl_1796277979763.jpg',
   },
   twin_sheep: {
     id: 'twin_sheep',
@@ -147,6 +158,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '兩隻一模一樣的好羊，首夜互相確認身分；白天不能互投，夜晚一方遇害時另一方能選擇代替受罰。',
     nightActionDesc: '第 1 晚確認另一隻雙胞胎的身分；當同伴將被貪吃羊陷害出局時，可選擇替牠受罰。',
     specialRuleNote: '雙胞胎小羊必成對登場，白天投票時無法將票投給彼此。',
+    imagePath: '/src/assets/images/role_twin_sheep_1796277871031.jpg',
   },
   scarecrow: {
     id: 'scarecrow',
@@ -156,6 +168,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '每晚悄悄站到一名玩家身旁嚇唬牠，使其隔天白天嚇到說不出話（只能比手畫腳，仍可投票）。',
     nightActionDesc: '選擇一名玩家進行夜晚嚇唬，禁言其隔天白天的發言階段。',
     specialRuleNote: '不可連續兩晚嚇唬同一隻羊；被嚇唬者白天仍保有投票權。',
+    imagePath: '/src/assets/images/role_scarecrow_1796277980869.jpg',
   },
   bell_sheep: {
     id: 'bell_sheep',
@@ -165,6 +178,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '每晚睡前可選擇「搖響鈴鐺」（每局限兩次）。若當晚貪吃羊有出來偷吃，天亮主持人將公布貪吃羊與鈴鐺羊左右鄰座的情報，但自身也會暴露身分。',
     nightActionDesc: '選擇「搖響鈴鐺」探查左右鄰座氣息，或「保持安靜」隱藏身分。',
     specialRuleNote: '每局遊戲限搖響兩次鈴鐺。',
+    imagePath: '/src/assets/images/role_bell_sheep_1796277525875.jpg',
   },
   mower_goat: {
     id: 'mower_goat',
@@ -174,6 +188,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '每晚可選擇「修剪」一塊草皮（每局限兩次），讓貪吃羊當晚無法啃食黃金嫩草；但因機器聲音太大，貪吃羊會直接知道誰是除草機山羊。',
     nightActionDesc: '選擇發動除草機護草或安靜休息（每局遊戲限用兩次）。',
     specialRuleNote: '發動當晚貪吃羊仍可行動陷害，但黃金嫩草數量不會減少且壞羊會得知你的身分。',
+    imagePath: '/src/assets/images/role_mower_goat_1796277870868.jpg',
   },
   scapegoat: {
     id: 'scapegoat',
@@ -183,6 +198,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '白天投票出現平票或某人只差 1 票就要被趕出去時，可大喊「都是我吃的！」主動代替出局、指定隔天首位發言者，並感動貪吃羊使其當晚無法偷吃。',
     nightActionDesc: '夜晚安靜休息；於白天投票關鍵時刻挺身代替被投羊出局。',
     specialRuleNote: '發動後當晚貪吃羊無法啃草也無法陷害人。',
+    imagePath: '/src/assets/images/role_scapegoat_1796277870553.jpg',
   },
   alpaca: {
     id: 'alpaca',
@@ -192,6 +208,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     shortDesc: '被動技能：只要晚上有任何人（貪吃羊陷害、草藥師下毒、臭屁羊放屁、催眠綿羊催眠）對羊駝動手，對方隔天白天滿臉口水無法投票且發言只能喊「呸呸呸」。',
     nightActionDesc: '夜晚無須主動操作，遭受技能指定時自動朝對方吐口水反擊。',
     specialRuleNote: '被吐口水者僅於隔天白天受影響（不可投票、發言強制為呸呸呸）。',
+    imagePath: '/src/assets/images/role_alpaca_1796277525949.jpg',
   },
   normal_sheep: {
     id: 'normal_sheep',
@@ -200,6 +217,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     category: 'villager',
     shortDesc: '善良的牧場住民，白天透過觀察發言與嘴角線索投票揪出貪吃羊。',
     nightActionDesc: '夜晚乖乖睡覺，白天靠推理與投票守護黃金嫩草。',
+    imagePath: '/src/assets/images/role_normal_sheep_1796277523879.jpg',
   },
 };
 
