@@ -10,6 +10,24 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      // 在最終打包階段，強制將所有 JS/CSS 裡的 "/src/assets/" 修正為 "/sheep-graze/src/assets/"
+      {
+        name: 'fix-github-pages-asset-paths',
+        apply: 'build',
+        generateBundle(_options, bundle) {
+          for (const fileName of Object.keys(bundle)) {
+            const chunk = bundle[fileName];
+            if (chunk.type === 'chunk') {
+              chunk.code = chunk.code
+                .replaceAll('"/src/assets/', '"/sheep-graze/src/assets/')
+                .replaceAll("'/src/assets/", "'/sheep-graze/src/assets/")
+                .replaceAll('`/src/assets/', '`/sheep-graze/src/assets/');
+            } else if (chunk.type === 'asset' && typeof chunk.source === 'string') {
+              chunk.source = chunk.source.replaceAll('/src/assets/', '/sheep-graze/src/assets/');
+            }
+          }
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
