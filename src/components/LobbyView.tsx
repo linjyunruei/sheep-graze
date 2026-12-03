@@ -709,7 +709,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         <div className="lg:col-span-6 relative rounded-2xl overflow-hidden border border-slate-200 min-h-[380px] bg-emerald-950 flex flex-col justify-end">
           {!backdropError ? (
             <img
-             src={`${import.meta.env.BASE_URL}src/assets/images/meadow_day_backdrop_1795907919422.jpg`}
+             src="/src/assets/images/meadow_day_backdrop_1795907919422.jpg"
               alt=" sunlit golden grass pasture"
               referrerPolicy="no-referrer"
               onError={() => setBackdropError(true)}
